@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\TelegramService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -123,7 +124,7 @@ class OrderController extends Controller
         ]);
     }
 
-    public function updateDetails(Request $request, Order $order): RedirectResponse
+    public function updateDetails(Request $request, Order $order, TelegramService $telegram): RedirectResponse
     {
         $catalog = collect(config('mincity.packages'))->concat(config('mincity.products'));
         $allowedCodes = $catalog->pluck('code')->push($order->item_code)->filter()->unique()->implode(',');
@@ -161,6 +162,8 @@ class OrderController extends Controller
             }
         }
 
+        $oldStatus = $order->status;
+
         $order->fill([
             'invoice_id' => $data['invoice_id'],
             'customer_name' => $data['customer_name'],
@@ -182,10 +185,21 @@ class OrderController extends Controller
         $order->created_at = Carbon::parse($data['invoice_date']);
         $order->save();
 
+        if ($oldStatus !== $order->status) {
+            $telegram->send(implode("\n", [
+                '👤 <b>Status Order Diubah Admin</b>',
+                'Invoice: <code>'.e($order->invoice_id).'</code>',
+                'Nama: '.e($order->customer_name),
+                'Layanan: '.e($order->item_name),
+                'Status: '.e($oldStatus).' → '.e($order->status),
+                'URL Layanan: '.e($order->service_url ?: '-'),
+            ]));
+        }
+
         return redirect()->route('admin.orders.index')->with('status', "Invoice {$order->invoice_id} berhasil diperbarui.");
     }
 
-    public function updateStatus(Request $request, Order $order): RedirectResponse
+    public function updateStatus(Request $request, Order $order, TelegramService $telegram): RedirectResponse
     {
         $data = $request->validate([
             'status' => ['required', 'in:pending,processing,active,suspended,cancelled'],
@@ -196,11 +210,23 @@ class OrderController extends Controller
             return back()->withErrors(['service_url' => 'URL layanan wajib diisi saat status Aktif.']);
         }
 
+        $oldStatus = $order->status;
         $order->status = $data['status'];
         if (! empty($data['service_url'])) {
             $order->service_url = $data['service_url'];
         }
         $order->save();
+
+        if ($oldStatus !== $order->status) {
+            $telegram->send(implode("\n", [
+                '👤 <b>Status Order Diubah Admin</b>',
+                'Invoice: <code>'.e($order->invoice_id).'</code>',
+                'Nama: '.e($order->customer_name),
+                'Layanan: '.e($order->item_name),
+                'Status: '.e($oldStatus).' → '.e($order->status),
+                'URL Layanan: '.e($order->service_url ?: '-'),
+            ]));
+        }
 
         return back()->with('status', "Status {$order->invoice_id} diperbarui menjadi ".strtoupper($order->status).'.');
     }

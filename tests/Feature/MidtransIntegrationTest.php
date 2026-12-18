@@ -19,6 +19,8 @@ class MidtransIntegrationTest extends TestCase
             'midtrans.server_key' => 'SB-Mid-server-test',
             'midtrans.client_key' => 'SB-Mid-client-test',
             'midtrans.is_production' => false,
+            'services.telegram.bot_token' => null,
+            'services.telegram.chat_id' => null,
         ]);
     }
 
@@ -89,7 +91,7 @@ class MidtransIntegrationTest extends TestCase
         ]);
     }
 
-    public function test_midtrans_notification_rejects_invalid_signature(): void
+    public function test_midtrans_notification_ignores_invalid_signature_without_updating_order(): void
     {
         Order::create([
             'invoice_id' => 'INV-MIDTRANS-2',
@@ -107,7 +109,7 @@ class MidtransIntegrationTest extends TestCase
             'gross_amount' => '150000',
             'transaction_status' => 'settlement',
             'signature_key' => 'bad-signature',
-        ])->assertForbidden();
+        ])->assertOk()->assertJson(['message' => 'Ignored: invalid signature.']);
 
         $this->assertDatabaseHas('orders', [
             'invoice_id' => 'INV-MIDTRANS-2',

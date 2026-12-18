@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\Setting;
 use App\Services\MidtransService;
+use App\Services\TelegramService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,7 @@ use Illuminate\View\View;
 
 class OrderController extends Controller
 {
-    public function store(Request $request, MidtransService $midtrans): JsonResponse
+    public function store(Request $request, MidtransService $midtrans, TelegramService $telegram): JsonResponse
     {
         $catalog = collect(config('mincity.packages'))->concat(config('mincity.products'));
         $codes = $catalog->pluck('code')->implode(',');
@@ -92,6 +93,20 @@ class OrderController extends Controller
             $waUrl = 'https://wa.me/'.$phone.'?text='.rawurlencode($msg);
         }
 
+        $telegramMessage = implode("\n", [
+            '🛒 <b>Order Baru Masuk</b>',
+            'Invoice: <code>'.e($order->invoice_id).'</code>',
+            'Nama: '.e($order->customer_name),
+            'Email: '.e($order->customer_email),
+            'Layanan: '.e($order->item_name),
+            'Harga: '.e($order->formatted_price),
+            'Status: '.e($order->status),
+            'Jenjang: '.e($order->jenjang ?: '-'),
+            'Subdomain: '.e($order->subdomain ?: '-'),
+            'Pembayaran: '.($snapToken ? 'Midtrans Snap' : (($paymentUrl && $paymentUrl !== '#') ? 'Link pembayaran' : 'WhatsApp/manual')),
+        ]);
+        dispatch(fn () => $telegram->send($telegramMessage))->afterResponse();
+
         return response()->json([
             'ok' => true,
             'invoice_id' => $order->invoice_id,
@@ -102,12 +117,12 @@ class OrderController extends Controller
         ]);
     }
 
-    public function midtransNotification(Request $request, MidtransService $midtrans): JsonResponse
+    public function midtransNotification(Request $request, MidtransService $midtrans, TelegramService $telegram): JsonResponse
     {
         $payload = $request->all();
 
         if (! $midtrans->verifySignature($payload)) {
-            return response()->json(['message' => 'Invalid signature.'], 403);
+            return response()->json(['message' => 'Ignored: invalid signature.']);
         }
 
         $order = Order::where('invoice_id', (string) ($payload['order_id'] ?? ''))->first();
@@ -138,11 +153,32 @@ class OrderController extends Controller
             $status = 'cancelled';
         }
 
+        $oldStatus = $order->status;
+        $newStatus = $status ?? $order->status;
+
         $order->update([
-            'status' => $status ?? $order->status,
+            'status' => $newStatus,
             'payment_method' => $paymentType ?: $order->payment_method,
             'payment_id' => (string) ($payload['transaction_id'] ?? $order->payment_id ?? ''),
         ]);
+
+        if ($oldStatus !== $newStatus) {
+            $emoji = match ($newStatus) {
+                'processing', 'active' => '✅',
+                'cancelled' => '❌',
+                default => 'ℹ️',
+            };
+            $telegram->send(implode("\n", [
+                $emoji.' <b>Update Pembayaran Midtrans</b>',
+                'Invoice: <code>'.e($order->invoice_id).'</code>',
+                'Nama: '.e($order->customer_name),
+                'Layanan: '.e($order->item_name),
+                'Total: '.e($order->formatted_price),
+                'Status: '.e($oldStatus).' → '.e($newStatus),
+                'Metode: '.e($paymentType ?: '-'),
+                'Transaction ID: '.e((string) ($payload['transaction_id'] ?? '-')),
+            ]));
+        }
 
         return response()->json(['message' => 'Notification handled.']);
     }
