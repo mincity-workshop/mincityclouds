@@ -22,10 +22,14 @@ class OrderController extends Controller
             'item_code' => ['required', 'string', 'in:'.$codes],
             'customer_name' => ['required', 'string', 'max:120'],
             'customer_email' => ['required', 'email', 'max:120'],
+            'customer_whatsapp' => ['required', 'string', 'max:30', 'regex:/^[0-9+\-\s]{8,20}$/'],
             'subdomain' => ['nullable', 'string', 'max:63', 'regex:/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/'],
             'nsm' => ['nullable', 'string', 'max:30'],
             'npsn' => ['nullable', 'string', 'max:30'],
             'rdm_token' => ['nullable', 'string', 'max:255'],
+        ], [
+            'customer_whatsapp.required' => 'Nomor WhatsApp wajib diisi.',
+            'customer_whatsapp.regex' => 'Format nomor WhatsApp tidak valid.',
         ]);
 
         $item = $catalog->firstWhere('code', $validated['item_code']);
@@ -55,6 +59,7 @@ class OrderController extends Controller
             'invoice_id' => $invoiceId,
             'customer_name' => $name,
             'customer_email' => $email,
+            'customer_whatsapp' => Order::normalizeWhatsapp($validated['customer_whatsapp']),
             'item_code' => $item['code'],
             'item_name' => $item['name'],
             'price' => $item['price'],
@@ -98,6 +103,7 @@ class OrderController extends Controller
             'Invoice: <code>'.e($order->invoice_id).'</code>',
             'Nama: '.e($order->customer_name),
             'Email: '.e($order->customer_email),
+            'WhatsApp: '.e($order->customer_whatsapp ?: '-'),
             'Layanan: '.e($order->item_name),
             'Harga: '.e($order->formatted_price),
             'Status: '.e($order->status),
@@ -156,11 +162,17 @@ class OrderController extends Controller
         $oldStatus = $order->status;
         $newStatus = $status ?? $order->status;
 
-        $order->update([
+        $update = [
             'status' => $newStatus,
             'payment_method' => $paymentType ?: $order->payment_method,
             'payment_id' => (string) ($payload['transaction_id'] ?? $order->payment_id ?? ''),
-        ]);
+        ];
+
+        if ($order->isRdm() && in_array($newStatus, ['processing', 'active'], true) && ! $order->expires_at) {
+            $update['expires_at'] = now()->addYear()->toDateString();
+        }
+
+        $order->update($update);
 
         if ($oldStatus !== $newStatus) {
             $emoji = match ($newStatus) {

@@ -94,6 +94,8 @@
     $('checkout-item-price').innerText = 'Rp ' + Number(item.price).toLocaleString('id-ID');
     $('checkout-name').value = (M.client && M.client.name) || '';
     $('checkout-email').value = (M.client && M.client.email) || '';
+    const wa = $('checkout-whatsapp');
+    if (wa) wa.value = (M.client && M.client.whatsapp) || '';
 
     const rdmFields = $('rdm-fields');
     const isRdm = !!item.is_rdm;
@@ -126,6 +128,7 @@
       item_code: code,
       customer_name: $('checkout-name').value,
       customer_email: $('checkout-email').value,
+      customer_whatsapp: $('checkout-whatsapp').value.trim(),
       subdomain: $('input-subdomain').value.trim().toLowerCase(),
       nsm: $('input-nsm').value.trim(),
       npsn: $('input-npsn').value.trim(),

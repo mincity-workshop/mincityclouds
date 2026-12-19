@@ -10,10 +10,13 @@ class Order extends Model
         'invoice_id',
         'customer_name',
         'customer_email',
+        'customer_whatsapp',
         'item_code',
         'item_name',
         'price',
         'status',
+        'expires_at',
+        'wa_reminder_sent_at',
         'payment_url',
         'payment_method',
         'payment_id',
@@ -28,6 +31,8 @@ class Order extends Model
     protected $casts = [
         'rdm_token' => 'encrypted',
         'price' => 'integer',
+        'expires_at' => 'date',
+        'wa_reminder_sent_at' => 'datetime',
     ];
 
     public function getFormattedPriceAttribute(): string
@@ -76,5 +81,30 @@ class Order extends Model
         }
 
         return str_starts_with($this->service_url, 'http') ? $this->service_url : 'https://'.$this->service_url;
+    }
+
+    public function isRdm(): bool
+    {
+        return str_starts_with((string) $this->item_code, 'rdm-');
+    }
+
+    public static function normalizeWhatsapp(?string $value): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $value);
+        if ($digits === '') {
+            return null;
+        }
+        if (str_starts_with($digits, '0')) {
+            $digits = '62'.substr($digits, 1);
+        } elseif (str_starts_with($digits, '8')) {
+            $digits = '62'.$digits;
+        }
+
+        return $digits;
+    }
+
+    public function getWhatsappDisplayAttribute(): ?string
+    {
+        return $this->customer_whatsapp;
     }
 }

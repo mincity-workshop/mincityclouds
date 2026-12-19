@@ -33,6 +33,12 @@
         .collapse-inner .collapse-item.active { color: #4e73df; font-weight: 700; }
         img { max-width: 100%; height: auto; }
         .table td, .table th { vertical-align: middle; }
+        @media (max-width: 767.98px) {
+            .container-fluid { padding-left: .85rem; padding-right: .85rem; }
+            .card-body { padding: 1rem; }
+            .topbar .navbar-nav .nav-item .nav-link { padding: 0 .5rem; }
+            h1.h3 { font-size: 1.35rem; }
+        }
     </style>
     @stack('head')
 </head>
@@ -190,7 +196,7 @@
   <script src="{{ asset('sb-admin-2/vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
   <script src="{{ asset('sb-admin-2/vendor/jquery-easing/jquery.easing.min.js') }}"></script>
   <script src="{{ asset('sb-admin-2/js/sb-admin-2.min.js') }}"></script>
-  <script src="{{ asset('js/app.js') }}"></script>
+  <script src="{{ asset('js/app.js') }}?v={{ @filemtime(public_path('js/app.js')) ?: time() }}"></script>
   @stack('scripts')
 </body>
 </html>

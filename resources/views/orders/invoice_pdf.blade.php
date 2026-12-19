@@ -71,6 +71,7 @@
                 <strong>Ditagihkan kepada:</strong><br>
                 {{ $order->customer_name }}<br>
                 {{ $order->customer_email }}<br>
+                @if($order->customer_whatsapp)WA: {{ $order->customer_whatsapp }}<br>@endif
                 @if($order->subdomain)
                     Subdomain RDM: <strong>{{ $order->subdomain }}</strong><br>
                 @endif

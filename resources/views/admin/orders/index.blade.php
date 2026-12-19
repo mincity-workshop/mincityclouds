@@ -58,6 +58,10 @@
                                 <input type="email" name="customer_email" required value="{{ old('customer_email') }}" placeholder="email@domain.com" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
                             </div>
                             <div>
+                                <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Nomor WhatsApp <span class="text-red-500">*</span></label>
+                                <input type="text" name="customer_whatsapp" required value="{{ old('customer_whatsapp') }}" placeholder="08xxxxxxxxxx" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                            </div>
+                            <div>
                                 <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Status <span class="text-red-500">*</span></label>
                                 <select name="status" id="manual-status" onchange="toggleManualServiceUrl()" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none bg-white">
                                     <option value="pending" @selected(old('status')==='pending')>Pending</option>
@@ -83,6 +87,11 @@
                             <div id="manual-service-url-wrap" class="{{ old('status')==='active' ? '' : 'hidden' }}">
                                 <label class="block text-xs font-bold text-gray-700 uppercase mb-1">URL Layanan (wajib jika Active)</label>
                                 <input type="url" name="service_url" value="{{ old('service_url') }}" placeholder="https://namamadrasah.mincity.my.id" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Masa Aktif Sampai</label>
+                                <input type="date" name="expires_at" value="{{ old('expires_at') }}" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                                <p class="text-[10px] text-gray-400 mt-1">Kosongkan untuk RDM aktif → otomatis 1 tahun.</p>
                             </div>
                         </div>
 
@@ -184,6 +193,7 @@
                                     <td class="p-4">
                                         <div class="font-bold text-gray-800">{{ $tx->customer_name }}</div>
                                         <div class="text-xs text-gray-500">{{ $tx->customer_email }}</div>
+                                        @if($tx->customer_whatsapp)<div class="text-[11px] text-brand-600 mt-1"><i class="fa-brands fa-whatsapp mr-1"></i>{{ $tx->customer_whatsapp }}</div>@endif
                                     </td>
                                     <td class="p-4">
                                         <div class="font-bold text-brand-700">{{ $tx->item_name }}</div>
@@ -205,6 +215,12 @@
                                     </td>
                                     <td class="p-4">
                                         <span class="text-xs font-bold px-2.5 py-1 rounded-full {{ $tx->status_badge_class }}">{{ ucfirst($tx->status) }}</span>
+                                        @if($tx->expires_at)
+                                            <div class="text-[10px] text-gray-500 mt-1.5">Aktif s/d<br><span class="font-semibold text-gray-700">{{ $tx->expires_at->format('d M Y') }}</span></div>
+                                            @if($tx->wa_reminder_sent_at)
+                                                <div class="text-[10px] text-emerald-600 mt-1"><i class="fa-solid fa-check mr-1"></i>Pengingat WA terkirim</div>
+                                            @endif
+                                        @endif
                                     </td>
                                     <td class="p-4 text-right">
                                         <form method="POST" action="{{ route('admin.orders.status', $tx) }}" class="space-y-2 inline-block text-left min-w-[220px]">

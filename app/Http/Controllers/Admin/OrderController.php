@@ -33,8 +33,10 @@ class OrderController extends Controller
             'item_code' => ['required', 'string', 'in:'.$codes],
             'customer_name' => ['required', 'string', 'max:120'],
             'customer_email' => ['required', 'email', 'max:120'],
+            'customer_whatsapp' => ['required', 'string', 'max:30', 'regex:/^[0-9+\-\s]{8,20}$/'],
             'status' => ['required', 'in:pending,processing,active,suspended,cancelled'],
             'invoice_date' => ['required', 'date'],
+            'expires_at' => ['nullable', 'date'],
             'payment_method' => ['nullable', 'string', 'max:60'],
             'payment_id' => ['nullable', 'string', 'max:120'],
             'subdomain' => ['nullable', 'string', 'max:63', 'regex:/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/'],
@@ -43,6 +45,9 @@ class OrderController extends Controller
             'jenjang' => ['nullable', 'string', 'in:RA,MI,MTs,MA'],
             'rdm_token' => ['nullable', 'string', 'max:255'],
             'service_url' => ['nullable', 'url', 'max:255'],
+        ], [
+            'customer_whatsapp.required' => 'Nomor WhatsApp wajib diisi.',
+            'customer_whatsapp.regex' => 'Format nomor WhatsApp tidak valid.',
         ]);
 
         $item = $catalog->firstWhere('code', $validated['item_code']);
@@ -67,15 +72,22 @@ class OrderController extends Controller
         $jenjang = $validated['jenjang'] ?? ($item['code'] === 'rdm-ra' ? 'RA' : null);
 
         $invoiceDate = Carbon::parse($validated['invoice_date']);
+        $expiresAt = ! empty($validated['expires_at'])
+            ? Carbon::parse($validated['expires_at'])
+            : ($isRdm && in_array($validated['status'], ['processing', 'active'], true)
+                ? $invoiceDate->copy()->addYear()
+                : null);
 
         $order = Order::create([
             'invoice_id' => $this->generateInvoiceId(),
             'customer_name' => $validated['customer_name'],
             'customer_email' => strtolower($validated['customer_email']),
+            'customer_whatsapp' => Order::normalizeWhatsapp($validated['customer_whatsapp']),
             'item_code' => $item['code'],
             'item_name' => $item['name'],
             'price' => $item['price'],
             'status' => $validated['status'],
+            'expires_at' => $expiresAt,
             'payment_url' => $item['payment_url'] ?? null,
             'payment_method' => $validated['payment_method'] ?? null,
             'payment_id' => $validated['payment_id'] ?? null,
@@ -133,10 +145,12 @@ class OrderController extends Controller
             'invoice_id' => ['required', 'string', 'max:50', 'unique:orders,invoice_id,'.$order->id],
             'customer_name' => ['required', 'string', 'max:120'],
             'customer_email' => ['required', 'email', 'max:120'],
+            'customer_whatsapp' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s]{8,20}$/'],
             'item_code' => ['required', 'string', 'in:'.$allowedCodes],
             'price' => ['required', 'integer', 'min:0'],
             'status' => ['required', 'in:pending,processing,active,suspended,cancelled'],
             'invoice_date' => ['required', 'date'],
+            'expires_at' => ['nullable', 'date'],
             'payment_method' => ['nullable', 'string', 'max:60'],
             'payment_id' => ['nullable', 'string', 'max:120'],
             'payment_url' => ['nullable', 'string', 'max:500'],
@@ -163,15 +177,26 @@ class OrderController extends Controller
         }
 
         $oldStatus = $order->status;
+        $expiresAt = ! empty($data['expires_at']) ? Carbon::parse($data['expires_at'])->toDateString() : null;
+        if ($order->isRdm() && in_array($data['status'], ['processing', 'active'], true) && ! $expiresAt) {
+            $expiresAt = Carbon::parse($data['invoice_date'])->addYear()->toDateString();
+        }
 
         $order->fill([
             'invoice_id' => $data['invoice_id'],
             'customer_name' => $data['customer_name'],
             'customer_email' => strtolower($data['customer_email']),
+            'customer_whatsapp' => ! empty($data['customer_whatsapp'])
+                ? Order::normalizeWhatsapp($data['customer_whatsapp'])
+                : $order->customer_whatsapp,
             'item_code' => $item['code'],
             'item_name' => $item['name'],
             'price' => $data['price'],
             'status' => $data['status'],
+            'expires_at' => $expiresAt ?: null,
+            'wa_reminder_sent_at' => $expiresAt !== optional($order->expires_at)->toDateString()
+                ? null
+                : $order->wa_reminder_sent_at,
             'payment_method' => $data['payment_method'] ?? null,
             'payment_id' => $data['payment_id'] ?? null,
             'payment_url' => $data['payment_url'] ?? null,
@@ -211,7 +236,14 @@ class OrderController extends Controller
         }
 
         $oldStatus = $order->status;
+        $oldExpiry = optional($order->expires_at)->toDateString();
         $order->status = $data['status'];
+        if ($order->isRdm() && in_array($data['status'], ['processing', 'active'], true) && ! $order->expires_at) {
+            $order->expires_at = now()->addYear()->toDateString();
+        }
+        if (optional($order->expires_at)->toDateString() !== $oldExpiry) {
+            $order->wa_reminder_sent_at = null;
+        }
         if (! empty($data['service_url'])) {
             $order->service_url = $data['service_url'];
         }

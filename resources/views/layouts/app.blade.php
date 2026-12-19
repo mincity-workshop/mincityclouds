@@ -45,6 +45,7 @@
             --sb-dark: #212832;
             --sb-light: #f2f6fc;
         }
+        html, body { overflow-x: hidden; }
         .glass-nav { background: rgba(255,255,255,0.96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid rgba(33,40,50,0.08); }
         .gradient-text { background: linear-gradient(135deg, #0061f2 0%, #6900c7 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
         .no-scrollbar::-webkit-scrollbar { display: none; }

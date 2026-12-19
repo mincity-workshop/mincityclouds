@@ -85,6 +85,14 @@
                                 <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Email <span class="text-red-500">*</span></label>
                                 <input type="email" name="customer_email" required value="{{ old('customer_email', $order->customer_email) }}" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
                             </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Nomor WhatsApp</label>
+                                <input type="text" name="customer_whatsapp" value="{{ old('customer_whatsapp', $order->customer_whatsapp) }}" placeholder="08xxxxxxxxxx" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Masa Aktif Sampai</label>
+                                <input type="date" name="expires_at" value="{{ old('expires_at', optional($order->expires_at)->toDateString()) }}" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                            </div>
                         </div>
                     </div>
 

@@ -21,6 +21,8 @@ class MidtransIntegrationTest extends TestCase
             'midtrans.is_production' => false,
             'services.telegram.bot_token' => null,
             'services.telegram.chat_id' => null,
+            'services.whatsapp.access_token' => null,
+            'services.whatsapp.phone_number_id' => null,
         ]);
     }
 
@@ -37,6 +39,7 @@ class MidtransIntegrationTest extends TestCase
             'item_code' => 'ppt-pai',
             'customer_name' => 'Madrasah Uji',
             'customer_email' => 'uji@example.com',
+            'customer_whatsapp' => '081234567890',
         ]);
 
         $response->assertOk()

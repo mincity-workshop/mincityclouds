@@ -23,6 +23,11 @@
                         <label class="block text-xs font-bold text-gray-700 uppercase mb-1.5">Email Aktif <span class="text-red-500">*</span></label>
                         <input type="email" name="email" id="auth-email" required value="{{ old('email', session('client.email')) }}" placeholder="operator@madrasah.sch.id" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
                     </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase mb-1.5">Nomor WhatsApp <span class="text-red-500">*</span></label>
+                        <input type="text" name="whatsapp" id="auth-whatsapp" required value="{{ old('whatsapp', session('client.whatsapp')) }}" placeholder="Contoh: 08xxxxxxxxxx" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                        <p class="text-[11px] text-gray-500 mt-1">Wajib. Dipakai untuk konfirmasi dan pengingat masa aktif layanan RDM.</p>
+                    </div>
                     <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl text-sm transition-all shadow-md">
                         Lanjutkan
                     </button>
@@ -63,6 +68,11 @@
                             <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Email</label>
                             <input type="email" id="checkout-email" required class="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50 text-gray-700 outline-none" readonly>
                         </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Nomor WhatsApp <span class="text-red-500">*</span></label>
+                        <input type="text" id="checkout-whatsapp" required placeholder="Contoh: 08xxxxxxxxxx" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+                        <p class="text-[11px] text-gray-500 mt-1">Wajib untuk notifikasi pesanan dan pengingat masa aktif RDM (2 pekan sebelum berakhir).</p>
                     </div>
 
                     <!-- Input Khusus RDM -->
